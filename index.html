@@ -609,7 +609,7 @@ function doGoogleLogin(){
   document.querySelectorAll(".btn.google").forEach(b=>{
     b.disabled=true;b.style.opacity=".6";b.style.pointerEvents="none"});
   toast("جارٍ الانتقال إلى Google…");
-  const params=new URLSearchParams({provider:"google",redirect_to:APP_URL});
+  const params=new URLSearchParams({provider:"google",redirect_to:APP_URL,prompt:"select_account"});
   location.href=SB_URL+"/auth/v1/authorize?"+params.toString();
 }
 /* إن رجع المستخدم بزر الرجوع من صفحة Google أعد تفعيل الزر */
