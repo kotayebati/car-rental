@@ -602,6 +602,20 @@ async function sbAuth(kind,email,pass,returnSession){
 /* الربط بحساب Google من داخل التطبيق نفسه، بنمط فرحة وفورما المجرّب:
    عنوان رجوع ثابت هو رابط التطبيق الحي المسجّل في Supabase، يُبنى
    بترميز نظيف، وزر لا يُضغط مرتين حتى لا يتكرر الطلب فيفسد. */
+/* داخل قشرة WebView المثبّتة يرفض Google OAuth المضمّن
+   (disallowed_useragent) ويعلق الانتقال، لذا يُفتح عنوان الدخول
+   في متصفح الهاتف الخارجي عبر intent فتظهر قائمة الحسابات مباشرة،
+   والعودة إلى رابط التطبيق تكمل الربط. في المتصفح العادي تنقّل عادي. */
+function openGoogleAuth(url){
+  const ua=navigator.userAgent||"";
+  const embedded=/RihlaApp\/|FarhaApp\/|FormaDZApp\/|;\s*wv\)/.test(ua);
+  if(embedded){
+    location.href="intent://"+url.replace(/^https:\/\//,"")+
+      "#Intent;scheme=https;action=android.intent.action.VIEW;end";
+  }else{
+    location.href=url;
+  }
+}
 let googleLoginBusy=false;
 function doGoogleLogin(){
   if(googleLoginBusy)return;
@@ -610,14 +624,21 @@ function doGoogleLogin(){
     b.disabled=true;b.style.opacity=".6";b.style.pointerEvents="none"});
   toast("جارٍ الانتقال إلى Google…");
   const params=new URLSearchParams({provider:"google",redirect_to:APP_URL,prompt:"select_account"});
-  location.href=SB_URL+"/auth/v1/authorize?"+params.toString();
+  openGoogleAuth(SB_URL+"/auth/v1/authorize?"+params.toString());
+  /* لا يبقى الزر عالقًا إن تأخر فتح المتصفح أو رجع المستخدم */
+  setTimeout(()=>{googleLoginBusy=false;
+    document.querySelectorAll(".btn.google").forEach(b=>{
+      b.disabled=false;b.style.opacity="";b.style.pointerEvents=""});},4000);
 }
 /* إن رجع المستخدم بزر الرجوع من صفحة Google أعد تفعيل الزر */
-window.addEventListener("pageshow",()=>{
+function reenableGoogleBtn(){
   googleLoginBusy=false;
   document.querySelectorAll(".btn.google").forEach(b=>{
     b.disabled=false;b.style.opacity="";b.style.pointerEvents=""});
-});
+}
+window.addEventListener("pageshow",reenableGoogleBtn);
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)reenableGoogleBtn();});
 function jwtClaims(token){
   try{
     const part=String(token||"").split(".")[1];if(!part)return{};
