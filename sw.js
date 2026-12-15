@@ -3,7 +3,7 @@
    لا يخزّن أبدًا طلبات Supabase أو أي واجهة برمجية (API):
    كل طلب إلى نطاق آخر، أو طلب غير GET، يمرّ مباشرة إلى الشبكة. */
 
-const VERSION = "v8";
+const VERSION = "v9";
 const CACHE = "location-de-voitures-" + VERSION;
 
 /* هيكل التطبيق المخزَّن عند التثبيت (مسارات نسبية لنطاق التطبيق) */
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   "./icon-192.png",
   "./icon-512.png",
   "./logo.png",
+  "./golden-car.png",
   "./icon-maskable-512.png",
   "./apple-touch-icon.png",
   "./privacy.html",
