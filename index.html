@@ -599,11 +599,25 @@ async function sbAuth(kind,email,pass,returnSession){
     }
     return null}
 }
+/* الربط بحساب Google من داخل التطبيق نفسه، بنمط فرحة وفورما المجرّب:
+   عنوان رجوع ثابت هو رابط التطبيق الحي المسجّل في Supabase، يُبنى
+   بترميز نظيف، وزر لا يُضغط مرتين حتى لا يتكرر الطلب فيفسد. */
+let googleLoginBusy=false;
 function doGoogleLogin(){
+  if(googleLoginBusy)return;
+  googleLoginBusy=true;
+  document.querySelectorAll(".btn.google").forEach(b=>{
+    b.disabled=true;b.style.opacity=".6";b.style.pointerEvents="none"});
   toast("جارٍ الانتقال إلى Google…");
-  location.href=SB_URL+"/auth/v1/authorize?provider=google&redirect_to="+
-    encodeURIComponent(APP_URL);
+  const params=new URLSearchParams({provider:"google",redirect_to:APP_URL});
+  location.href=SB_URL+"/auth/v1/authorize?"+params.toString();
 }
+/* إن رجع المستخدم بزر الرجوع من صفحة Google أعد تفعيل الزر */
+window.addEventListener("pageshow",()=>{
+  googleLoginBusy=false;
+  document.querySelectorAll(".btn.google").forEach(b=>{
+    b.disabled=false;b.style.opacity="";b.style.pointerEvents=""});
+});
 function jwtClaims(token){
   try{
     const part=String(token||"").split(".")[1];if(!part)return{};
@@ -620,11 +634,11 @@ function handleOAuthReturn(){
   const hasToken=hp.has("access_token"), hasErr=hp.has("error")||qp.has("error");
   if(!hasToken&&!hasErr)return null;
   try{history.replaceState(null,"",location.pathname)}catch(e){}
-  if(hasErr&&!hasToken)return{ok:false};
-  const access=hp.get("access_token"), refresh=hp.get("refresh_token");
+  if(hasErr||!hasToken)return{ok:false};
+  const access=hp.get("access_token"), refresh=hp.get("refresh_token")||"";
   const claims=jwtClaims(access);
-  const email=String(claims.email||"").toLowerCase();
-  if(!access||!email)return{ok:false};
+  const email=String(claims.email||"").trim().toLowerCase();
+  if(!email)return{ok:false};
   return{ok:true,email,sb:{access_token:access,refresh_token:refresh,
     user:{id:claims.sub||"",email}}};
 }
@@ -1395,7 +1409,7 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
     if(oauth&&!oauth.ok){
       if(session&&session.email){loadState();renderApp();
         toast("أُلغي الدخول بحساب Google، وبقي حسابك وبياناتك كما هي")}
-      else{renderGate("أُلغي الدخول بحساب Google أو تعذّر. جرّب من جديد أو ادخل بالبريد.")}
+      else{renderGate("لم يكتمل الدخول بحساب Google. اضغط زر Google أدناه لإعادة المحاولة، أو ادخل بالبريد وكلمة السر.")}
       return;
     }
     if(session&&(session.demo||session.email)){
